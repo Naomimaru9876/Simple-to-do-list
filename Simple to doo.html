@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perfect To-Do List</title>
+
+  <style>
+    /* Basic page styling */
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 0;
+    }
+
+    header, main, footer {
+      display: block;
+    }
+
+    /* White box (card) layout centered on the page */
+    .container {
+      max-width: 500px;
+      margin: 50px auto;   /* 50px top and bottom, centered horizontally */
+      background: #fff;    /* white box */
+      padding: 30px;
+      border-radius: 10px; /* rounded corners */
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1); /* small shadow */
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    h1 { text-align: center; }
+
+    /* Input and select styling */
+    input[type=text], select {
+      padding: 10px;
+      border: 2px solid #ddd;
+      border-radius: 5px;
+      font-size: 16px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    /* Add button styling */
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      background-color: #4CAF50;
+      color: white;
+    }
+
+    /* Task list styling */
+    ul {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    li {
+      padding: 12px;
+      background: #f9f9f9;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Delete button */
+    .delete-btn {
+      background: #f44336;
+      padding: 6px 12px;
+      font-size: 14px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    /* Done checkbox */
+    .done-checkbox {
+      margin-right: 10px;
+      transform: scale(1.2);
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="container">
+    <h1>My Perfect To-Do List</h1>
+  </header>
+
+  <main class="container">
+    <!-- Task input -->
+    <input type="text" id="todoInput" placeholder="Add a new task...">
+
+    <!-- Priority selection -->
+    <select id="prioritySelect">
+      <option value="normal">Normal Priority</option>
+      <option value="high">High Priority</option>
+    </select>
+
+    <button id="addBtn">Add Task</button>
+
+    <!-- Where tasks will appear -->
+    <ul id="todoList"></ul>
+  </main>
+
+  <footer class="container">
+    <p style="text-align:center; color:#777;">Your tasks are saved automatically!</p>
+  </footer>
+
+<script>
+/* =============================================================
+   This script makes the to-do list work: you can add tasks,
+   mark them done, delete them, and the list will stay saved
+   even if you refresh the page.
+   ============================================================= */
+
+/* List to store all tasks */
+const todos = []; 
+// This list keeps all your tasks and their details, so the app knows what to show on the screen.
+
+/* =============================================================
+   Load tasks from the browser when the page opens
+   ============================================================= */
+function loadTodos() {
+  const saved = localStorage.getItem('todos'); // Get saved data from the browser
+  if (saved) {
+    const parsed = JSON.parse(saved); // Convert text back into tasks
+    parsed.forEach(todo => todos.push(todo)); // Add them to the list
+  }
+  showTodos(); // Show tasks on the screen
+}
+
+/* =============================================================
+   Save tasks to the browser so they stay after refresh
+   ============================================================= */
+function saveTodos() {
+  localStorage.setItem('todos', JSON.stringify(todos)); 
+  // Convert the list to text and save it
+}
+
+/* =============================================================
+   Add a new task
+   ============================================================= */
+function addTodo() {
+  const input = document.getElementById('todoInput');
+  const select = document.getElementById('prioritySelect');
+  const text = input.value.trim();
+
+  if (text === '') return; // Ignore empty input
+
+  const newTodo = {
+    id: Date.now(),      // Give each task a unique number
+    text: text,          // Task name
+    priority: select.value, // Priority
+    done: false          // Not done yet
+  };
+
+  todos.push(newTodo); // Add to the list
+  saveTodos();         // Save
+  showTodos();         // Update the screen
+  input.value = '';    // Clear input
+}
+
+/* =============================================================
+   Delete a task
+   ============================================================= */
+function deleteTodo(id) {
+  const index = todos.findIndex(todo => todo.id === id);
+  if (index !== -1) todos.splice(index, 1); // Remove from list
+  saveTodos();   // Save
+  showTodos();   // Update screen
+}
+
+/* =============================================================
+   Toggle task as done or not done
+   ============================================================= */
+function toggleDone(id) {
+  const todo = todos.find(todo => todo.id === id);
+  if (todo) todo.done = !todo.done; // Switch done status
+  saveTodos(); // Save
+  showTodos(); // Update screen
+}
+
+/* =============================================================
+   Show tasks on the page
+   ============================================================= */
+function showTodos() {
+  const list = document.getElementById('todoList');
+  list.innerHTML = ''; // Clear current list
+
+  if (todos.length === 0) {
+    list.innerHTML = '<li>No tasks yet!</li>'; // If no tasks
+    return;
+  }
+
+  todos.forEach(todo => {
+    const li = document.createElement('li');
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = todo.done;
+    checkbox.className = 'done-checkbox';
+    checkbox.addEventListener('change', () => toggleDone(todo.id));
+    li.appendChild(checkbox);
+
+    const span = document.createElement('span');
+    span.textContent = `${todo.text} (${todo.priority})`;
+    if (todo.done) span.style.textDecoration = 'line-through'; // Strike-through if done
+    li.appendChild(span);
+
+    const delBtn = document.createElement('button');
+    delBtn.textContent = 'Delete';
+    delBtn.className = 'delete-btn';
+    delBtn.addEventListener('click', () => deleteTodo(todo.id));
+    li.appendChild(delBtn);
+
+    list.appendChild(li);
+  });
+}
+
+/* =============================================================
+   Event listeners: add tasks with button or Enter key
+   ============================================================= */
+document.getElementById('addBtn').addEventListener('click', addTodo);
+document.getElementById('todoInput').addEventListener('keypress', e => {
+  if (e.key === 'Enter') addTodo();
+});
+
+/* =============================================================
+   Initialization: load saved tasks when the page opens
+   ============================================================= */
+loadTodos();
+
+</script>
+
+</body>
+</html>
+
